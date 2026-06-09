@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+<title>Blooming Bakers · Spin & Win</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fdf6ee;
+    --rose:#e8547a;
+    --deep:#8b1a4a;
+    --gold:#e8a020;
+    --cream:#fff8f0;
+    --soft:#f9e8f0;
+    --muted:#a07080;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:hidden; width:100%;}
+  body{
+    font-family:'Nunito',sans-serif;
+    background:
+      radial-gradient(1200px 600px at 10% 0%, #fde6ee 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 10%, #fff3da 0%, transparent 55%),
+      var(--bg);
+    color:var(--deep);
+    min-height:100vh;
+    position:relative;
+    padding:20px 16px 60px;
+  }
+
+  /* Falling petals */
+  .petals{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .petal{
+    position:absolute;top:-40px;width:18px;height:18px;
+    background:radial-gradient(circle at 30% 30%, #ffd0dd, #e8547a 70%, #8b1a4a);
+    border-radius:80% 0 80% 0;
+    opacity:.7;
+    animation:fall linear infinite;
+    filter:drop-shadow(0 2px 3px rgba(139,26,74,.15));
+  }
+  @keyframes fall{
+    0%{transform:translateY(-10vh) rotate(0deg);opacity:0}
+    10%{opacity:.8}
+    100%{transform:translateY(110vh) rotate(720deg);opacity:.2}
+  }
+
+  .wrap{
+    max-width:880px;
+    margin:0 auto;
+    position:relative;
+    z-index:1;
+    text-align:center;
+    width:100%;
+    padding:0 8px;
+  }
+
+  .badge{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    background:var(--deep);
+    color:#fff;
+    padding:6px 16px;
+    border-radius:999px;
+    font-weight:700;
+    letter-spacing:.18em;
+    font-size:12px;
+    box-shadow:0 8px 24px -10px rgba(139,26,74,.6);
+    white-space:nowrap;
+    flex-wrap:nowrap;
+  }
+  h1{
+    font-family:'Cormorant Garamond',serif;
+    font-weight:600;
+    font-size:clamp(48px,8vw,84px);
+    line-height:1;
+    margin:18px 0 6px;
+    color:var(--deep);
+  }
+  h1 .grad{
+    background:linear-gradient(90deg,var(--rose),var(--gold));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    font-style:italic;
+  }
+  .subtitle{
+    color:var(--muted);
+    font-size:clamp(13px, 4vw, 16px);
+    margin-bottom:10px;
+    padding:0 8px;
+  }
+
+  .spin-badge{
+    display:inline-block;
+    margin:10px 0 18px;
+    padding:6px 20px;
+    border-radius:999px;
+    background:linear-gradient(90deg,var(--rose),var(--gold));
+    color:#fff;
+    font-weight:800;
+    letter-spacing:.05em;
+    font-size:clamp(12px, 3.5vw, 15px);
+    box-shadow:0 10px 24px -10px rgba(232,84,122,.7);
+    white-space:nowrap;
+  }
+
+  .wheel-stage{
+    position:relative;
+    width:min(440px, 88vw, 100%);
+    max-width:480px;
+    aspect-ratio:1/1;
+    margin:14px auto 0;
+  }
+  .pulse-ring{
+    position:absolute;
+    inset:-22px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(232,84,122,.35), transparent 65%);
+    animation:pulse 2.4s ease-in-out infinite;
+    z-index:0;
+  }
+  @keyframes pulse{
+    0%,100%{transform:scale(.95);opacity:.55}
+    50%{transform:scale(1.06);opacity:.95}
+  }
+  .wheel-frame{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    padding:10px;
+    background:#fff;
+    box-shadow:
+      0 0 0 6px var(--rose),
+      0 0 0 10px #fff,
+      0 30px 60px -20px rgba(139,26,74,.45);
+    z-index:1;
+  }
+  canvas{
+    width:100% !important;
+    height:100% !important;
+    display:block;
+    border-radius:50%;
+    transition:transform 5.2s cubic-bezier(.17,.67,.2,1);
+  }
+  .pointer{
+    position:absolute;
+    top:-8px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0;
+    height:0;
+    border-left:18px solid transparent;
+    border-right:18px solid transparent;
+    border-top:32px solid var(--deep);
+    filter:drop-shadow(0 4px 6px rgba(0,0,0,.25));
+    z-index:3;
+  }
+  .pointer::after{
+    content:"";
+    position:absolute;
+    left:-6px;
+    top:-32px;
+    width:12px;
+    height:12px;
+    border-radius:50%;
+    background:var(--deep);
+  }
+  .hub{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:clamp(48px, 14vw, 64px);
+    height:clamp(48px, 14vw, 64px);
+    border-radius:50%;
+    background:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:clamp(24px, 7vw, 34px);
+    box-shadow:0 0 0 5px var(--rose), 0 6px 18px rgba(0,0,0,.2);
+    z-index:2;
+  }
+
+  .spin-btn{
+    margin-top:28px;
+    background:linear-gradient(90deg,var(--rose),var(--deep));
+    color:#fff;
+    border:none;
+    cursor:pointer;
+    padding:14px 38px;
+    border-radius:999px;
+    font-family:'Nunito',sans-serif;
+    font-weight:800;
+    font-size:clamp(16px, 5vw, 19px);
+    letter-spacing:.06em;
+    box-shadow:0 14px 30px -10px rgba(139,26,74,.7);
+    transition:transform .15s ease, box-shadow .2s ease;
+    width:auto;
+    min-width:200px;
+  }
+  .spin-btn:hover{transform:translateY(-2px);box-shadow:0 18px 34px -10px rgba(139,26,74,.75)}
+  .spin-btn:active{transform:translateY(0)}
+
+  .prize-grid{
+    margin:42px auto 0;
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(130px, 1fr));
+    gap:12px;
+    max-width:760px;
+    width:100%;
+    padding:0 4px;
+  }
+  .prize-card{
+    background:var(--cream);
+    border:1px solid #f1d6df;
+    border-radius:16px;
+    padding:12px 6px;
+    text-align:center;
+    box-shadow:0 6px 14px -10px rgba(139,26,74,.3);
+  }
+  .prize-emoji{font-size:clamp(22px, 6vw, 28px);}
+  .prize-name{font-weight:800;color:var(--deep);margin-top:6px;font-size:clamp(12px, 3.5vw, 14px);}
+  .prize-chance{color:var(--muted);font-size:clamp(10px, 3vw, 12px);margin-top:2px;}
+
+  footer{
+    margin-top:46px;
+    color:var(--muted);
+    font-size:clamp(12px, 3.5vw, 14px);
+    padding:0 8px;
+  }
+
+  /* Modal - fully responsive */
+  .modal-bg{
+    position:fixed;
+    inset:0;
+    background:rgba(139,26,74,.45);
+    backdrop-filter:blur(6px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+    padding:20px;
+  }
+  .modal-bg.show{display:flex;animation:fadein .25s ease}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+  .modal{
+    background:var(--cream);
+    border-radius:24px;
+    padding:28px 22px;
+    width:100%;
+    max-width:400px;
+    text-align:center;
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.4);
+    animation:pop .35s cubic-bezier(.2,1.3,.4,1);
+    position:relative;
+    margin:16px;
+  }
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal .big-emoji{
+    font-size:clamp(60px, 18vw, 80px);
+    display:inline-block;
+    animation:bounce 1s ease infinite;
+  }
+  @keyframes bounce{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-12px)}
+  }
+  .modal h2{
+    font-family:'Cormorant Garamond',serif;
+    font-size:clamp(28px, 8vw, 36px);
+    color:var(--deep);
+    margin:6px 0 12px;
+  }
+  .pill{
+    display:inline-block;
+    padding:8px 18px;
+    border-radius:999px;
+    color:#fff;
+    font-weight:800;
+    font-size:clamp(14px, 4vw, 17px);
+    letter-spacing:.04em;
+    background:linear-gradient(90deg,var(--rose),var(--deep));
+    box-shadow:0 10px 24px -10px rgba(139,26,74,.6);
+  }
+  .pill.grey{background:#bdbdbd;box-shadow:0 10px 24px -10px rgba(0,0,0,.3)}
+  .modal p{
+    color:var(--muted);
+    margin:16px 6px 20px;
+    font-size:clamp(13px, 3.8vw, 15px);
+    line-height:1.45;
+  }
+  .claim-btn{
+    background:var(--deep);
+    color:#fff;
+    border:none;
+    cursor:pointer;
+    padding:12px 24px;
+    border-radius:999px;
+    font-weight:800;
+    font-size:clamp(14px, 4vw, 16px);
+    letter-spacing:.04em;
+    width:100%;
+  }
+  .claim-btn:hover{background:#6e1238}
+
+  /* additional touchscreen optimisation */
+  button,.claim-btn,.spin-btn{
+    touch-action: manipulation;
+  }
+  @media (max-width: 560px) {
+    body {
+      padding: 16px 12px 50px;
+    }
+    .wheel-frame {
+      padding: 7px;
+    }
+    .pointer {
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 26px solid var(--deep);
+      top: -6px;
+    }
+    .pointer::after {
+      left: -5px;
+      top: -28px;
+      width: 10px;
+      height: 10px;
+    }
+    .hub {
+      width: 52px;
+      height: 52px;
+      font-size: 26px;
+    }
+    .spin-btn {
+      padding: 12px 28px;
+      min-width: 170px;
+    }
+    .prize-grid {
+      gap: 8px;
+    }
+    .badge {
+      padding: 5px 12px;
+      font-size: 10px;
+      letter-spacing: .12em;
+    }
+  }
+  @media (max-width: 440px) {
+    .prize-card {
+      padding: 10px 4px;
+    }
+    .prize-emoji {
+      font-size: 24px;
+    }
+    .prize-name {
+      font-size: 11px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="petals" id="petals"></div>
+
+<div class="wrap">
+  <div class="badge">● BLOOMING BAKERS ●</div>
+  <h1>Spin & <span class="grad">Win</span></h1>
+  <p class="subtitle">Test your luck — every spin smells like fresh bread 🌾</p>
+  <div class="spin-badge">✨ Unlimited Spins ✨</div>
+
+  <div class="wheel-stage">
+    <div class="pulse-ring"></div>
+    <div class="wheel-frame">
+      <canvas id="wheel" width="600" height="600"></canvas>
+    </div>
+    <div class="pointer"></div>
+    <div class="hub">🌸</div>
+  </div>
+
+  <button class="spin-btn" id="spinBtn">SPIN THE WHEEL</button>
+
+
+  <footer>🌸 Blooming Bakers · Freshly baked with love every day</footer>
+</div>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="big-emoji" id="mEmoji">🍪</div>
+    <h2 id="mTitle">Congratulations!</h2>
+    <div class="pill" id="mPill">Free Cookie</div>
+    <p id="mText">Show this screen at the counter to claim your reward. Valid for 24 hours.</p>
+    <button class="claim-btn" id="claimBtn">Claim My Reward</button>
+  </div>
+</div>
+
+<script>
+const SEGMENTS = [
+  { name:"Free Cookie",    emoji:"🍪", weight:6,  color:"#e8547a" },
+  { name:"10% Off",        emoji:"🏷️", weight:8,  color:"#e8a020" },
+  { name:"Free Pastry",    emoji:"🥐", weight:5,  color:"#c0374f" },
+  { name:"Free Delivery",  emoji:"🛵", weight:5,  color:"#7c4dff" },
+  { name:"Mystery Box",    emoji:"🎁", weight:3,  color:"#ff6d00" },
+  { name:"Buy 1 Get 1",    emoji:"🎂", weight:3,  color:"#2e7d32" },
+  { name:"20% Off",        emoji:"🎊", weight:2,  color:"#0077b6" },
+  { name:"Try Again",      emoji:"😊", weight:12, color:"#bdbdbd" },
+];
+const TOTAL = SEGMENTS.reduce((s,x)=>s+x.weight,0); // 44
+const TAU = Math.PI*2;
+
+// Precompute angles — EQUAL visual slices (weights only affect probability)
+const EQUAL_ARC = TAU / SEGMENTS.length;
+let acc = 0;
+SEGMENTS.forEach(s=>{
+  s.arc = EQUAL_ARC;
+  s.start = acc;
+  s.end = acc + s.arc;
+  s.mid = acc + s.arc/2;
+  acc += s.arc;
+});
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+let R = canvas.width/2;
+
+function drawWheel(){
+  if(!ctx) return;
+  const currentWidth = canvas.clientWidth;
+  const newDim = Math.min(currentWidth, 600);
+  // Maintain canvas resolution high but visual scaling handled via CSS
+  canvas.width = 600;
+  canvas.height = 600;
+  const radius = canvas.width/2;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  SEGMENTS.forEach(s=>{
+    ctx.beginPath();
+    ctx.moveTo(radius,radius);
+    ctx.arc(radius,radius,radius-4,s.start,s.end);
+    ctx.closePath();
+    ctx.fillStyle = s.color;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,.85)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(radius,radius);
+    ctx.rotate(s.mid);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 22px Nunito, sans-serif";
+    ctx.shadowColor = "rgba(0,0,0,.3)";
+    ctx.shadowBlur = 4;
+    // adjust text for very small wheels? font remains readable for desktop but we clamp text length
+    let displayName = s.name;
+    if(displayName === "Free Delivery") displayName = "Free Deliv";
+    if(displayName === "Mystery Box") displayName = "Mystery";
+    if(displayName === "Buy 1 Get 1") displayName = "BOGO";
+    if(displayName === "20% Off") displayName = "20% Off";
+    if(displayName === "10% Off") displayName = "10% Off";
+    if(displayName === "Free Cookie") displayName = "Cookie";
+    if(displayName === "Free Pastry") displayName = "Pastry";
+    if(displayName === "Try Again") displayName = "Try";
+    ctx.fillText(displayName, radius-30, 6);
+    ctx.shadowBlur = 0;
+    ctx.font = "32px 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif";
+    ctx.fillText(s.emoji, radius-12, 40);
+    ctx.restore();
+  });
+  ctx.beginPath();
+  ctx.arc(radius,radius,radius-3,0,TAU);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 4;
+  ctx.stroke();
+}
+drawWheel();
+
+// Weighted random pick
+function pickWinner(){
+  const r = Math.random()*TOTAL;
+  let c = 0;
+  for(const s of SEGMENTS){
+    c += s.weight;
+    if(r < c) return s;
+  }
+  return SEGMENTS[SEGMENTS.length-1];
+}
+
+let currentAngle = 0; // accumulated rotation in radians
+let spinning = false;
+const spinBtn = document.getElementById('spinBtn');
+
+spinBtn.addEventListener('click', ()=>{
+  if(spinning) return;
+  spinning = true;
+
+  const winner = pickWinner();
+  // rotations between 5 and 7 full spins for dynamic feel
+  const rotations = 5 + Math.floor(Math.random()*3); // 5-7
+  const targetMod = ((-Math.PI/2 - winner.mid) % TAU + TAU) % TAU;
+  const currentMod = ((currentAngle % TAU)+TAU)%TAU;
+  let delta = targetMod - currentMod;
+  if(delta < 0) delta += TAU;
+  // natural jitter within segment boundaries
+  const jitter = (Math.random()-0.5) * (winner.arc*0.55);
+  let finalAngle = currentAngle + rotations*TAU + delta + jitter;
+  
+  // ensure smooth transition on canvas
+  canvas.style.transition = "transform 5.2s cubic-bezier(.17,.67,.2,1)";
+  canvas.style.transform = `rotate(${finalAngle}rad)`;
+  currentAngle = finalAngle;
+
+  setTimeout(()=>{
+    // Recompute landed segment based on final resting position
+    const finalPointerAngle = ((-Math.PI/2 - currentAngle) % TAU + TAU) % TAU;
+    let landed = SEGMENTS.find(s=> finalPointerAngle >= s.start && finalPointerAngle < s.end);
+    if(!landed) landed = winner;
+    showModal(landed);
+    spinning = false;
+  }, 5300);
+});
+
+// Modal elements
+const modal = document.getElementById('modal');
+const mEmoji = document.getElementById('mEmoji');
+const mTitle = document.getElementById('mTitle');
+const mPill = document.getElementById('mPill');
+const mText = document.getElementById('mText');
+document.getElementById('claimBtn').onclick = ()=> modal.classList.remove('show');
+
+function showModal(seg){
+  setTimeout(()=>{
+    mEmoji.textContent = seg.emoji;
+    const isTry = seg.name === "Try Again";
+    mTitle.textContent = isTry ? "Better Luck Next Time!" : "Congratulations!";
+    mPill.textContent = seg.name;
+    if(isTry) mPill.classList.add('grey');
+    else mPill.classList.remove('grey');
+    mText.textContent = isTry
+      ? "No reward this time, but you can spin again — your next bite of luck is one click away."
+      : `You won ${seg.name}! Show this screen at the counter to claim your reward. Valid for 24 hours.`;
+    modal.classList.add('show');
+  }, 400);
+}
+
+// Petals: dynamic count with responisve adjustments & prevent overflow
+const petalsContainer = document.getElementById('petals');
+function generatePetals(){
+  if(!petalsContainer) return;
+  petalsContainer.innerHTML = '';
+  const petalCount = Math.min(22, window.innerWidth < 500 ? 14 : 18);
+  for(let i=0;i<petalCount;i++){
+    const p = document.createElement('div');
+    p.className = 'petal';
+    p.style.left = Math.random() * 100 + '%';
+    const duration = 7 + Math.random() * 9;
+    p.style.animationDuration = duration + 's';
+    p.style.animationDelay = (-Math.random() * 12) + 's';
+    const scale = 0.5 + Math.random() * 1.2;
+    p.style.transform = `scale(${scale})`;
+    p.style.opacity = 0.35 + Math.random() * 0.55;
+    petalsContainer.appendChild(p);
+  }
+}
+generatePetals();
+window.addEventListener('resize', () => {
+  generatePetals(); // refresh petals for different screen widths
+  // also ensure wheel canvas retains crisp drawing if needed
+  drawWheel();
+});
+
+// Redraw on orientation/size to keep text fitting the visual wheel (though canvas stays hi-res)
+let resizeTimer;
+window.addEventListener('resize', function() {
+  if (resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function() {
+    if(canvas && ctx){
+      drawWheel();
+    }
+  }, 100);
+});
+
+// Optional: Ensure canvas style transform initial angle is 0 rad.
+canvas.style.transform = `rotate(0rad)`;
+</script>
+</body>
+</html>
